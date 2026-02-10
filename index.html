@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora SUI by Alberto Ria</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        /* Pantalla de entrada */
+        .input-screen {
+            text-align: center;
+        }
+
+        .input-screen h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 15px;
+            color: #555;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px 20px;
+            font-size: 1.5em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-calculate:active {
+            transform: translateY(0);
+        }
+
+        /* Pantalla de carga */
+        .loading-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .spinner {
+            width: 80px;
+            height: 80px;
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-message {
+            font-size: 1.3em;
+            color: #667eea;
+            font-weight: 600;
+            min-height: 40px;
+            margin-bottom: 20px;
+        }
+
+        .loading-dots {
+            color: #764ba2;
+            font-size: 1.5em;
+        }
+
+        /* Pantalla de resultados */
+        .results-screen {
+            display: none;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .value-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .value-item {
+            text-align: center;
+        }
+
+        .value-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .value-amount {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .value-amount.final {
+            color: #e74c3c;
+        }
+
+        .value-amount.loss {
+            color: #e67e22;
+        }
+
+        .value-amount.estimated {
+            color: #27ae60;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .warning-title {
+            font-weight: bold;
+            color: #856404;
+            margin-bottom: 5px;
+        }
+
+        .warning-text {
+            color: #856404;
+            font-size: 0.95em;
+        }
+
+        .btn-reset {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+            display: block;
+            margin: 30px auto 0;
+        }
+
+        .btn-reset:hover {
+            background: #5a6268;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💸 Calculadora SUI</h1>
+        <p class="subtitle">Betorex Crypto-Investing Call</p>
+
+        <!-- Pantalla de entrada -->
+        <div class="input-screen" id="inputScreen">
+            <h2>📊 Calcula tu inversión</h2>
+            <div class="input-group">
+                <label for="investmentInput">Compra #SUI a menos de 5€ y multiplica tu inversión hasta X10 en 2025</label>
+                <input type="number" id="investmentInput" placeholder="Introduce una cantidad (€)" min="1" max="10000" value="450">
+            </div>
+            <button class="btn-calculate" onclick="startCalculation()">Calcular Resultados</button>
+        </div>
+
+        <!-- Pantalla de carga -->
+        <div class="loading-screen" id="loadingScreen">
+            <div class="spinner"></div>
+            <div class="loading-message" id="loadingMessage">Calculando patrones Eagle</div>
+            <div class="loading-dots">...</div>
+        </div>
+
+        <!-- Pantalla de resultados -->
+        <div class="results-screen" id="resultsScreen">
+            <div class="controls">
+                <div class="value-display">
+                    <div class="value-item">
+                        <div class="value-label">Inversión Inicial</div>
+                        <div class="value-amount" id="initialValue">450€</div>
+                    </div>
+                    <div class="value-item">
+                        <div class="value-label">Ganancia Estimada x10</div>
+                        <div class="value-amount estimated" id="estimatedValue">4,500€</div>
+                    </div>
+                    <div class="value-item">
+                        <div class="value-label">Valor Final Real (1 año)</div>
+                        <div class="value-amount final" id="finalValue">90€</div>
+                    </div>
+                    <div class="value-item">
+                        <div class="value-label">Pérdida Total</div>
+                        <div class="value-amount loss" id="lossValue">-360€ (-80%)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="earningsChart"></canvas>
+            </div>
+
+            <div class="warning">
+                <div class="warning-title">⚠️ Aprovecha ahora y asegura tu futuro financiero!</div>
+                <div class="warning-text">
+                    ¡No pierdas esta increíble oportunidad!
+                </div>
+            </div>
+
+            <button class="btn-reset" onclick="resetSimulation()">← Volver a calcular</button>
+        </div>
+    </div>
+
+    <script>
+        // Ratio de caída basado en 450€ -> 90€
+        const LOSS_RATIO = 90 / 450; // 0.2 (20% del valor inicial)
+        const LOSS_PERCENTAGE = ((450 - 90) / 450) * 100; // 80%
+
+        let chart = null;
+        let currentInvestment = 0;
+
+        // Mensajes de carga
+        const loadingMessages = [
+            "Calculando patrones Eagle",
+            "Aplicando estadística avanzada",
+            "Moviendo paquetes de datos",
+            "Analizando tendencias del mercado",
+            "Procesando algoritmos complejos",
+            "Optimizando resultados"
+        ];
+
+        function startCalculation() {
+            const input = document.getElementById('investmentInput');
+            const value = parseFloat(input.value);
+
+            if (!value || value < 1 || value > 10000) {
+                alert('Por favor, introduce una cantidad entre 1€ y 10.000€');
+                return;
+            }
+
+            currentInvestment = value;
+
+            // Ocultar pantalla de entrada
+            document.getElementById('inputScreen').style.display = 'none';
+            
+            // Mostrar pantalla de carga
+            document.getElementById('loadingScreen').style.display = 'block';
+
+            // Cambiar mensajes de carga
+            let messageIndex = 0;
+            const messageInterval = setInterval(() => {
+                messageIndex = (messageIndex + 1) % loadingMessages.length;
+                document.getElementById('loadingMessage').textContent = loadingMessages[messageIndex];
+            }, 700);
+
+            // Después de 4 segundos, mostrar resultados
+            setTimeout(() => {
+                clearInterval(messageInterval);
+                showResults();
+            }, 4000);
+        }
+
+        function showResults() {
+            // Ocultar pantalla de carga
+            document.getElementById('loadingScreen').style.display = 'none';
+            
+            // Mostrar pantalla de resultados
+            document.getElementById('resultsScreen').style.display = 'block';
+
+            // Inicializar gráfica si no existe
+            if (!chart) {
+                initChart();
+            }
+
+            // Actualizar valores
+            updateValues(currentInvestment);
+        }
+
+        function resetSimulation() {
+            // Ocultar resultados
+            document.getElementById('resultsScreen').style.display = 'none';
+            
+            // Mostrar pantalla de entrada
+            document.getElementById('inputScreen').style.display = 'block';
+            
+            // Resetear input
+            document.getElementById('investmentInput').value = '450';
+        }
+
+        // Generar datos mensuales con altibajos no lineales
+        function generateMonthlyData(initialValue) {
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const finalValue = initialValue * LOSS_RATIO;
+            const data = [initialValue];
+            const estimatedData = [initialValue];
+            
+            // Generar tendencia general de caída
+            for (let i = 1; i <= 12; i++) {
+                const progress = i / 12;
+                const exponentialProgress = Math.pow(progress, 0.7);
+                const baseValue = initialValue - (initialValue - finalValue) * exponentialProgress;
+                
+                // Añadir variaciones aleatorias (altibajos)
+                // Los altibajos son más pronunciados al principio y se reducen hacia el final
+                const volatilityFactor = 0.08 * (1 - progress * 0.5); // Volatilidad que decrece con el tiempo
+                const randomVariation = (Math.random() - 0.5) * 2 * volatilityFactor * initialValue;
+                
+                let value = baseValue + randomVariation;
+                
+                // Asegurar que no suba por encima del valor anterior si estamos en tendencia bajista clara
+                if (i > 3 && value > data[i - 1] * 1.1) {
+                    value = data[i - 1] * (0.95 + Math.random() * 0.1);
+                }
+                
+                // No puede ser negativo
+                value = Math.max(value, finalValue * 0.5);
+                
+                data.push(Math.round(value * 100) / 100);
+                
+                // Ganancia estimada: crecimiento progresivo hasta x10 con pequeñas variaciones
+                const baseEstimated = initialValue + (initialValue * 9) * progress;
+                const estimatedVariation = (Math.random() - 0.5) * 0.05 * baseEstimated;
+                const estimatedValue = baseEstimated + estimatedVariation;
+                estimatedData.push(Math.round(estimatedValue * 100) / 100);
+            }
+            
+            return { labels: ['Inicio', ...months], data, estimatedData };
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('earningsChart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Valor Real de la Inversión (€)',
+                        data: [],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#e74c3c',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: 'Ganancia Estimada x10 (€)',
+                        data: [],
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#27ae60',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 7,
+                        borderDash: [5, 5]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '€';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString('es-ES') + '€';
+                                },
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart(value) {
+            const monthlyData = generateMonthlyData(value);
+            chart.data.labels = monthlyData.labels;
+            chart.data.datasets[0].data = monthlyData.data;
+            chart.data.datasets[1].data = monthlyData.estimatedData;
+            chart.update();
+        }
+
+        function updateValues(value) {
+            const finalValue = Math.round(value * LOSS_RATIO * 100) / 100;
+            const estimatedValue = value * 10;
+            const loss = Math.round((value - finalValue) * 100) / 100;
+            
+            document.getElementById('initialValue').textContent = value.toLocaleString('es-ES') + '€';
+            document.getElementById('estimatedValue').textContent = estimatedValue.toLocaleString('es-ES') + '€';
+            document.getElementById('finalValue').textContent = finalValue.toFixed(2) + '€';
+            document.getElementById('lossValue').textContent = `-${loss.toFixed(2)}€ (-${LOSS_PERCENTAGE.toFixed(0)}%)`;
+            
+            updateChart(value);
+        }
+    </script>
+</body>
+</html>
